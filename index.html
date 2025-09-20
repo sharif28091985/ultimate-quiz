@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ultimate Quiz System (Offline, Single File)</title>
+  <style>
+    :root{
+      --bg:#0f172a;          /* slate-900 */
+      --panel:#111827;       /* gray-900 */
+      --muted:#1f2937;       /* gray-800 */
+      --soft:#374151;        /* gray-700 */
+      --text:#e5e7eb;        /* gray-200 */
+      --brand:#06b6d4;       /* cyan-500 */
+      --brand-2:#22c55e;     /* green-500 */
+      --accent:#f59e0b;      /* amber-500 */
+      --danger:#ef4444;      /* red-500 */
+      --ok:#10b981;          /* emerald-500 */
+      --warn:#f97316;        /* orange-500 */
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg, #0b1022, var(--bg));
+      color:var(--text); font: 18px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    a{color:var(--brand)}
+    .wrap{max-width:1100px; margin:0 auto; padding:24px}
+    header.top{
+      display:flex; gap:16px; align-items:center; justify-content:space-between;
+      position:sticky; top:0; background:rgba(10,15,30,.8); backdrop-filter: blur(6px);
+      padding:12px 24px; z-index:5; border-bottom:1px solid #1e293b;
+    }
+    .logo{display:flex; align-items:center; gap:12px}
+    .logo img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--soft)}
+    .appTitle{font-weight:800; letter-spacing:.2px}
+    .pill{padding:8px 12px; border-radius:999px; background:var(--muted); color:#cbd5e1; font-size:12px}
+    .btn{
+      appearance:none; border:0; padding:10px 14px; border-radius:12px; cursor:pointer;
+      background:linear-gradient(180deg, #0ea5e9, #0284c7); color:white; font-weight:700;
+      box-shadow: var(--shadow);
+    }
+    .btn.alt{background:linear-gradient(180deg, #22c55e, #16a34a)}
+    .btn.warn{background:linear-gradient(180deg, #f59e0b, #d97706)}
+    .btn.ghost{background:transparent; border:1px solid var(--soft); box-shadow:none}
+    .btn.small{padding:6px 10px; font-size:12px}
+    .grid{display:grid; gap:16px}
+    .grid.cols-2{grid-template-columns:1.1fr .9fr}
+    .card{
+      background:linear-gradient(180deg, #0b1220, #0e1326 55%, #0b1222);
+      border:1px solid #1f2a44; border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);
+    }
+    .sectionTitle{font-weight:800; font-size:20px; margin:8px 0 14px}
+    input, select, textarea{
+      width:100%; background:#0b1020; border:1px solid #1f2a44; color:var(--text); padding:10px 12px; border-radius:12px;
+    }
+    textarea{min-height:100px}
+    label{font-size:12px; color:#9ca3af}
+    .row{display:flex; gap:10px}
+    .row > *{flex:1}
+    .list{display:grid; gap:10px}
+    .item{background:#0b1020;border:1px solid #1f2a44;padding:12px;border-radius:12px;display:flex;align-items:center;justify-content:space-between}
+    .chip{display:inline-block;padding:3px 8px;border-radius:999px;background:#12203a;color:#c3d3ff;border:1px solid #1f2a44;font-size:12px}
+
+    .hidden{display:none}
+
+    /* Quiz UI */
+    .quizHeader{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+    .progress{height:14px;background:#0b1020;border:1px solid #1f2a44;border-radius:999px;overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,#06b6d4,#22c55e)}
+    .qCard{font-size:24px;padding:16px;border-radius:16px;background:#0b1020;border:1px solid #1f2a44}
+    .opt{font-size:22px;padding:12px;border-radius:12px;border:1px solid #1f2a44;margin:8px 0;cursor:pointer;background:#0b1222}
+    .opt:hover{border-color:#2dd4bf}
+    .opt.selected{border-color:#22c55e;background:#0d1f1a}
+    .opt.correct{border-color:#22c55e}
+    .opt.incorrect{border-color:#ef4444}
+    .timer{font-weight:800}
+    .live{font-weight:800;color:#a7f3d0}
+    .danger{color:#fecaca}
+
+    .twoCol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width: 900px){.grid.cols-2{grid-template-columns:1fr}.twoCol{grid-template-columns:1fr}}
+
+    .timer-bar-container{height:14px;background:#0b1020;border:1px solid #1f2a44;border-radius:999px;overflow:hidden;margin:8px 0 12px}
+.timer-bar{height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444);width:100%;transition:width 1s linear;}
+/* Print styles for certificates & reports */
+    @media print{
+      body{background:white;color:black}
+      header.top, .no-print{display:none !important}
+      .certificate, .report{box-shadow:none;border:0;background:white}
+      .certificate h1{color:black}
+    }
+
+    .certificate{background:white;color:#0b1020;border-radius:16px;padding:32px;border:6px double #0ea5e9}
+    .certificate h1{margin:0 0 8px;font-size:28px}
+    .certificate .meta{display:flex;gap:12px;flex-wrap:wrap;color:#111827}
+
+    .toast{position:fixed;right:16px;bottom:16px;background:#111827;border:1px solid #334155;padding:12px 14px;border-radius:10px;box-shadow:var(--shadow)}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="logo">
+      <img id="schoolLogo" alt="Logo" src="" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\'><rect width=\'100\' height=\'100\' fill=\'%230ea5e9\'/><text x=\'50\' y=\'55\' text-anchor=\'middle\' font-size=\'44\' fill=\'white\'>Q</text></svg>'" />
+      <div>
+        <div class="appTitle" id="schoolName">Kunda High School — Quiz Suite</div>
+        <div class="pill" id="clockPill">—</div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end;align-items:center;gap:8px">
+      <span id="loginStatus" class="pill">Not signed in</span>
+      <button class="btn small" id="btnSignOut" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- LOGIN / SIGNUP -->
+    <section id="auth" class="grid cols-2">
+      <div class="card">
+        <div class="sectionTitle">Sign in</div>
+        <div class="row">
+          <div>
+            <label>Role</label>
+            <select id="role">
+              <option value="student">Student</option>
+              <option value="teacher">Teacher/Admin</option>
+            </select>
+          </div>
+          <div>
+            <label>User ID (email or roll)</label>
+            <input id="uid" placeholder="eg. student01 or you@example.com"/>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Password / PIN</label>
+            <input id="pwd" type="password" placeholder="••••"/>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button class="btn" onclick="signin()">Sign in</button>
+          </div>
+        </div>
+        <p class="pill" style="margin-top:10px">First time? Use default admin: <b>admin</b> / <b>1234</b> → then create users & quizzes.</p>
+      </div>
+
+      <div class="card">
+        <div class="sectionTitle">Quick create student (by Teacher)</div>
+        <div class="row">
+          <div><label>Student ID</label><input id="newStuId" placeholder="eg. 10A-23"/></div>
+          <div><label>PIN</label><input id="newStuPin" placeholder="4–8 digits"/></div>
+        </div>
+        <div class="row"><div><label>Full name</label><input id="newStuName" placeholder="Student Name"/></div><div><label>Class/Section</label><input id="newStuClass" placeholder="Class Five"/></div></div>
+        <button class="btn" onclick="quickCreateStudent()">Add Student</button>
+      </div>
+    </section>
+
+    <!-- TEACHER DASHBOARD -->
+    <section id="teacher" class="hidden">
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="sectionTitle">Create / Edit Quiz</div>
+          <div class="row">
+            <div><label>Quiz Title</label><input id="qzTitle"/></div>
+            <div><label>Subject</label><input id="qzSubject" placeholder="English"/></div>
+          </div>
+          <div class="row">
+            <div><label>Available from</label><input id="qzOpen" type="datetime-local"/></div>
+            <div><label>Deadline (close)</label><input id="qzClose" type="datetime-local"/></div>
+          </div>
+          <div class="twoCol">
+            <div>
+              <label>Per-question time (seconds)</label>
+              <input id="qzPerQ" type="number" min="5" value="20"/>
+            </div>
+            <div>
+              <label>Overall time limit (minutes, 0 = no limit)</label>
+              <input id="qzOverall" type="number" min="0" value="0"/>
+            </div>
+          </div>
+          <div class="twoCol">
+            <div><label>Pass mark (%)</label><input id="qzPass" type="number" min="0" max="100" value="50"/></div>
+            <div><label>Allow multiple attempts?</label>
+              <select id="qzAttempts"><option value="no">No</option><option value="yes">Yes</option></select>
+            </div>
+          </div>
+          <label style="margin-top:8px;display:block">Questions JSON <span class="chip">Format shown below</span></label>
+          <textarea id="qzJSON" placeholder='[
+  {"id":1,"type":"mcq","points":1,"q":"What is a noun?","opts":["A naming word","An action word","A describing word","A joining word"],"ans":[0],"exp":"Noun names a person/place/thing."},
+  {"id":2,"type":"multi","points":2,"q":"Select prime numbers:","opts":["2","4","5","9"],"ans":[0,2]}
+]'></textarea>
+          <div class="row">
+            <button class="btn" onclick="saveQuiz()">Save Quiz</button>
+            <button class="btn ghost" onclick="loadSample()">Load sample</button>
+            <button class="btn warn" onclick="clearEditor()">Clear</button>
+          </div>
+          <details style="margin-top:10px"><summary>Question JSON format help</summary>
+<pre style="white-space:pre-wrap;background:#0b1020;border:1px solid #1f2a44;padding:10px;border-radius:12px">
+Each question object:
+{
+  "id": 1,
+  "type": "mcq" | "multi",     // single or multi-select
+  "points": 1,                   // points for question
+  "q": "Question text",
+  "img": "data:image/..."        // optional image (paste base64 or data URL)
+  "opts": ["A","B","C","D"],
+  "ans": [0] or [0,2],           // indexes of correct option(s)
+  "exp": "Explanation shown on review"
+}
+</pre>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="sectionTitle">Quiz Library</div>
+          <div id="quizList" class="list"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn ghost" onclick="exportAllQuizzes()">Export all quizzes (JSON)</button>
+            <input type="file" id="importFile" accept=".json" class="no-print"/>
+            <button class="btn" onclick="importQuizzes()">Import JSON</button>
+          </div>
+          <div style="margin-top:12px">
+            <label>School name</label>
+            <input id="setSchoolName" placeholder="Kunda High School"/>
+            <label style="margin-top:6px;display:block">Logo image URL (or paste data URL)</label>
+            <input id="setSchoolLogo" placeholder="https://... or data:image/png;base64,..."/>
+            <button class="btn small" onclick="saveBrand()" style="margin-top:6px">Save branding</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid cols-2" style="margin-top:16px">
+        <div class="card">
+          <div class="sectionTitle">Students</div>
+          <div id="studentList" class="list"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn ghost" onclick="exportStudents()">Export students (CSV)</button>
+            <button class="btn" onclick="downloadResultsCSV()">Export results (CSV)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sectionTitle">Results & Reports</div>
+          <div class="row">
+            <select id="reportQuiz"></select>
+            <button class="btn" onclick="renderReport()">Show Report</button>
+            <button class="btn alt" onclick="window.print()">Print / Save PDF</button>
+          </div>
+          <div id="reportArea" class="report" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENT DASHBOARD -->
+    <section id="student" class="hidden">
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="sectionTitle">Available Quizzes</div>
+          <div id="available" class="list"></div>
+        </div>
+        <div class="card">
+          <div class="sectionTitle">My Progress</div>
+          <div id="myProgress" class="list"></div>
+        </div>
+      </div>
+
+      <div id="quizPlay" class="card hidden" style="margin-top:16px">
+        <div class="quizHeader">
+          <div>
+            <div><b id="playTitle">—</b> · <span class="chip" id="playSubject">—</span></div>
+            <div>Live score: <span class="live" id="liveScore">0</span> / <span id="liveTotal">0</span> · Question <span id="qIdx">1</span>/<span id="qTotal">1</span></div>
+          </div>
+          <div style="text-align:right">
+            <div>Elapsed: <span class="timer" id="elapsed">00:00</span></div>
+            <div>Time left (<span id="perQLabel">per Q</span>): <span class="timer" id="timeLeft">—</span></div>
+          </div>
+        </div>
+        <div class="progress"><div id="progBar" class="bar" style="width:0%"></div></div>
+        <div class="timer-bar-container"><div id="timerBar" class="timer-bar"></div></div>
+        <div id="questionArea" style="margin-top:12px"></div>
+        <div class="row" style="margin-top:10px;align-items:center">
+          <button class="btn ghost" id="btnPrev" onclick="prevQ()">◀ Prev</button>
+          <button class="btn alt" id="btnNext" onclick="nextQ()">Next ▶</button>
+          <button class="btn" id="btnSubmit" onclick="finishQuiz()">Submit</button>
+        </div>
+      </div>
+
+      <div id="review" class="card hidden" style="margin-top:16px"></div>
+      <div id="certificate" class="card certificate hidden no-print" style="margin-top:16px"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /* ============= Utilities & Storage ============= */
+    const $ = (id) => document.getElementById(id);
+    const now = () => new Date().toISOString();
+    const fmtDate = (s) => new Date(s).toLocaleString();
+    const pad = (n)=> String(n).padStart(2,'0');
+    const uid = () => Math.random().toString(36).slice(2,9);
+    const toast = (msg)=>{ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2500)}
+
+    const DB = {
+      read(key, def){ try{ return JSON.parse(localStorage.getItem(key)) ?? def }catch(e){ return def } },
+      write(key, val){ localStorage.setItem(key, JSON.stringify(val)); },
+      push(key, obj){ const arr = DB.read(key, []); arr.push(obj); DB.write(key, arr); }
+    }
+
+    /* ============= Boot defaults ============= */
+    function bootDefaults(){
+      if(!DB.read('users')){
+        DB.write('users', [{id:'admin', role:'teacher', name:'Administrator', pass:'1234', class:''}]);
+      }
+      if(!DB.read('quizzes')) DB.write('quizzes', []);
+      if(!DB.read('attempts')) DB.write('attempts', []);
+      const brand = DB.read('brand', {name:'Kunda High School — Quiz Suite', logo:''});
+      $('schoolName').textContent = brand.name; $('schoolLogo').src = brand.logo || '';
+    }
+
+    /* ============= Clock ============= */
+    setInterval(()=>{
+      const d = new Date();
+      $('clockPill').textContent = d.toLocaleString();
+    },1000)
+
+    /* ============= Auth ============= */
+    let SESSION = null; // {id, role, name}
+
+    function signin(){
+      const role = $('role').value; const id = $('uid').value.trim(); const pw = $('pwd').value.trim();
+      const users = DB.read('users', []);
+      const user = users.find(u=>u.id===id && u.pass===pw && u.role===role);
+      if(!user){ toast('Invalid credentials'); return }
+      SESSION = {id:user.id, role:user.role, name:user.name, class:user.class||''};
+      DB.write('session', SESSION);
+      route(); toast('Signed in');
+    }
+    function logout(){ SESSION=null; DB.write('session', null); route(); }
+
+    function quickCreateStudent(){
+      const id=$('newStuId').value.trim(); const pin=$('newStuPin').value.trim(); const name=$('newStuName').value.trim(); const cls=$('newStuClass').value.trim();
+      if(!id || !pin || !name){ toast('Fill Student ID, PIN, Name'); return }
+      const users = DB.read('users', []);
+      if(users.some(u=>u.id===id)){ toast('ID already exists'); return }
+      users.push({id, pass: pin, role:'student', name, class: cls});
+      DB.write('users', users);
+      $('newStuId').value=''; $('newStuPin').value=''; $('newStuName').value=''; $('newStuClass').value='';
+      loadStudents(); toast('Student added');
+    }
+
+    function route(){
+      SESSION = DB.read('session', null);
+      $('loginStatus').textContent = SESSION? `${SESSION.name} · ${SESSION.role}` : 'Not signed in';
+      $('btnSignOut').style.display = SESSION? 'inline-flex':'none';
+      if(!SESSION){ show('auth'); hide('teacher'); hide('student'); return }
+      if(SESSION.role==='teacher'){ hide('auth'); show('teacher'); hide('student'); loadTeacher(); }
+      else{ hide('auth'); hide('teacher'); show('student'); loadStudent(); }
+    }
+
+    const show = (id)=>$(id).classList.remove('hidden');
+    const hide = (id)=>$(id).classList.add('hidden');
+
+    /* ============= Teacher ============= */
+    function clearEditor(){ $('qzTitle').value=''; $('qzSubject').value=''; $('qzJSON').value=''; $('qzOpen').value=''; $('qzClose').value=''; $('qzPerQ').value=20; $('qzOverall').value=0; $('qzPass').value=50; $('qzAttempts').value='no'; }
+
+    function loadSample(){
+      $('qzTitle').value = 'Parts of Speech — Basics';
+      $('qzSubject').value = 'English';
+      $('qzPerQ').value = 20; $('qzOverall').value = 5; $('qzPass').value=50; $('qzAttempts').value='yes';
+      const sample = [
+        {id:1,type:'mcq',points:1,q:'Which word is a <u>noun</u>?',opts:['Run','Happy','City','Quickly'],ans:[2],exp:'Noun names a person/place/thing.'},
+        {id:2,type:'mcq',points:1,q:'Which word is a <u>verb</u>?',opts:['Green','Eat','Beautiful','Slow'],ans:[1]},
+        {id:3,type:'multi',points:2,q:'Select <u>adjectives</u>:',opts:['Tall','Blue','Swim','Teacher'],ans:[0,1],exp:'Tall & Blue describe nouns.'},
+        {id:4,type:'mcq',points:1,q:'“And” is a…',opts:['Noun','Adverb','Conjunction','Pronoun'],ans:[2]}
+      ];
+      $('qzJSON').value = JSON.stringify(sample, null, 2);
+    }
+
+    let editId = null;
+    function saveQuiz(){
+      const title=$('qzTitle').value.trim(); if(!title){ toast('Title required'); return }
+      const subject=$('qzSubject').value.trim();
+      let questions=[]; try{ questions = JSON.parse($('qzJSON').value.trim()||'[]') }catch(e){ toast('Invalid JSON'); return }
+      if(!Array.isArray(questions) || questions.length===0){ toast('Add at least 1 question'); return }
+      const perQ = parseInt($('qzPerQ').value||'20');
+      const overall = parseInt($('qzOverall').value||'0');
+      const pass = parseInt($('qzPass').value||'50');
+      const attempts = $('qzAttempts').value;
+      const open = $('qzOpen').value? new Date($('qzOpen').value).toISOString() : '';
+      const close = $('qzClose').value? new Date($('qzClose').value).toISOString() : '';
+      const quizzes = DB.read('quizzes', []);
+      const meta = { id: editId || uid(), title, subject, open, close, perQ, overall, pass, attempts, owner: SESSION.id, created: now() };
+      const rec = { meta, questions };
+      if(editId){ const i = quizzes.findIndex(q=>q.meta.id===editId); quizzes[i]=rec; editId=null; }
+      else quizzes.push(rec);
+      DB.write('quizzes', quizzes); toast('Quiz saved'); loadQuizzes(); loadReportQuizOptions(); clearEditor();
+    }
+
+    function loadQuizzes(){
+      const quizzes = DB.read('quizzes', []);
+      const box = $('quizList'); box.innerHTML='';
+      quizzes.forEach(q=>{
+        const div = document.createElement('div'); div.className='item';
+        const open = q.meta.open? fmtDate(q.meta.open):'—'; const close = q.meta.close? fmtDate(q.meta.close):'—';
+        div.innerHTML = `<div><b>${q.meta.title}</b> <span class="chip">${q.meta.subject}</span><br><span style="opacity:.8">Open: ${open} · Close: ${close}</span></div>
+          <div class="row" style="justify-content:flex-end">
+            <button class="btn small" onclick='editQuiz("${q.meta.id}")'>Edit</button>
+            <button class="btn ghost small" onclick='exportQuiz("${q.meta.id}")'>Export</button>
+            <button class="btn warn small" onclick='removeQuiz("${q.meta.id}")'>Delete</button>
+          </div>`;
+        box.appendChild(div);
+      })
+    }
+
+    function editQuiz(id){
+      const quizzes = DB.read('quizzes', []);
+      const q = quizzes.find(x=>x.meta.id===id);
+      if(!q) return;
+      editId = id;
+      $('qzTitle').value=q.meta.title; $('qzSubject').value=q.meta.subject; $('qzPerQ').value=q.meta.perQ; $('qzOverall').value=q.meta.overall; $('qzPass').value=q.meta.pass; $('qzAttempts').value=q.meta.attempts; $('qzJSON').value=JSON.stringify(q.questions, null, 2);
+      $('qzOpen').value = q.meta.open? new Date(q.meta.open).toISOString().slice(0,16):'';
+      $('qzClose').value = q.meta.close? new Date(q.meta.close).toISOString().slice(0,16):'';
+      toast('Loaded quiz into editor');
+    }
+
+    function removeQuiz(id){
+      if(!confirm('Delete this quiz?')) return;
+      const quizzes = DB.read('quizzes', []);
+      DB.write('quizzes', quizzes.filter(q=>q.meta.id!==id)); loadQuizzes(); loadReportQuizOptions();
+    }
+
+    function exportQuiz(id){
+      const q = DB.read('quizzes', []).find(x=>x.meta.id===id); if(!q) return;
+      const blob = new Blob([JSON.stringify(q,null,2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${q.meta.title.replace(/[^a-z0-9]+/gi,'_')}.quiz.json`; a.click();
+    }
+
+    function exportAllQuizzes(){
+      const all = DB.read('quizzes', []);
+      const blob = new Blob([JSON.stringify(all,null,2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `quizzes_backup_${Date.now()}.json`; a.click();
+    }
+
+    function importQuizzes(){
+      const f = $('importFile').files[0]; if(!f){ toast('Choose a .json file'); return }
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const data = JSON.parse(reader.result);
+          if(Array.isArray(data)) DB.write('quizzes', data);
+          else if(data && data.meta) DB.push('quizzes', data);
+          else throw new Error('Invalid structure');
+          toast('Imported'); loadQuizzes(); loadReportQuizOptions();
+        }catch(e){ alert('Import failed: '+e.message) }
+      };
+      reader.readAsText(f);
+    }
+
+    function loadStudents(){
+      const users = DB.read('users', []).filter(u=>u.role==='student');
+      const list=$('studentList'); list.innerHTML='';
+      users.forEach(u=>{
+        const div=document.createElement('div'); div.className='item';
+        div.innerHTML=`<div><b>${u.name}</b> <span class="chip">${u.id}</span> <span class="chip">${u.class||''}</span></div>
+        <div class="row"><button class='btn ghost small' onclick='resetPin("${u.id}")'>Reset PIN</button><button class='btn warn small' onclick='deleteUser("${u.id}")'>Delete</button></div>`
+        list.appendChild(div);
+      })
+    }
+    function resetPin(id){ const pin = prompt('New PIN for '+id); if(!pin) return; const users=DB.read('users',[]); const u=users.find(x=>x.id===id); u.pass=pin; DB.write('users', users); toast('PIN updated') }
+    function deleteUser(id){ if(!confirm('Delete user?')) return; const users=DB.read('users',[]).filter(u=>u.id!==id); DB.write('users', users); loadStudents(); }
+
+    function loadReportQuizOptions(){
+      const s=$('reportQuiz'); s.innerHTML=''; DB.read('quizzes',[]).forEach(q=>{ const o=document.createElement('option'); o.value=q.meta.id; o.textContent=q.meta.title; s.appendChild(o) })
+    }
+
+    function renderReport(){
+      const qid = $('reportQuiz').value; const attempts = DB.read('attempts', []).filter(a=>a.qid===qid);
+      const q = DB.read('quizzes', []).find(x=>x.meta.id===qid);
+      const box=$('reportArea'); box.innerHTML='';
+      if(!q){ box.textContent='No data'; return }
+      const table = document.createElement('table'); table.style.width='100%'; table.style.borderCollapse='collapse';
+      table.innerHTML = `<thead><tr>
+        <th style='text-align:left;border-bottom:1px solid #1f2a44;padding:6px'>Student</th>
+        <th style='text-align:right;border-bottom:1px solid #1f2a44;padding:6px'>Score</th>
+        <th style='text-align:right;border-bottom:1px solid #1f2a44;padding:6px'>Percent</th>
+        <th style='text-align:right;border-bottom:1px solid #1f2a44;padding:6px'>Duration</th>
+        <th style='text-align:left;border-bottom:1px solid #1f2a44;padding:6px'>When</th>
+      </tr></thead>`;
+      const tbody = document.createElement('tbody');
+      attempts.forEach(a=>{
+        const tr=document.createElement('tr'); const pct = Math.round((a.score/a.total)*100);
+        tr.innerHTML = `<td style='padding:6px;border-bottom:1px solid #1f2a44'>${a.studentName} <span class="chip">${a.sid}</span></td>
+          <td style='text-align:right;padding:6px;border-bottom:1px solid #1f2a44'>${a.score}/${a.total}</td>
+          <td style='text-align:right;padding:6px;border-bottom:1px solid #1f2a44'>${pct}%</td>
+          <td style='text-align:right;padding:6px;border-bottom:1px solid #1f2a44'>${fmtDuration(a.duration)}</td>
+          <td style='padding:6px;border-bottom:1px solid #1f2a44'>${fmtDate(a.when)}</td>`;
+        tbody.appendChild(tr);
+      })
+      table.appendChild(tbody); box.appendChild(table);
+    }
+
+    function exportStudents(){
+      const users=DB.read('users',[]).filter(u=>u.role==='student');
+      const rows=[['id','name','class']].concat(users.map(u=>[u.id,u.name,u.class||'']));
+      downloadCSV(rows, 'students.csv');
+    }
+
+    function downloadResultsCSV(){
+      const at=DB.read('attempts',[]);
+      const rows=[["qid","quizTitle","sid","studentName","score","total","percent","duration","when"]].concat(
+        at.map(a=>[a.qid,a.quizTitle,a.sid,a.studentName,a.score,a.total,Math.round(a.score/a.total*100),fmtDuration(a.duration),a.when])
+      );
+      downloadCSV(rows, 'results.csv');
+    }
+
+    function downloadCSV(rows, filename){
+      const csv = rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+    }
+
+    function saveBrand(){
+      const name=$('setSchoolName').value.trim()||'Kunda High School — Quiz Suite';
+      const logo=$('setSchoolLogo').value.trim();
+      DB.write('brand',{name,logo}); $('schoolName').textContent=name; $('schoolLogo').src=logo || '';
+      toast('Branding saved');
+    }
+
+    function loadTeacher(){ loadQuizzes(); loadStudents(); loadReportQuizOptions(); }
+
+    /* ============= Student ============= */
+    function loadStudent(){ renderAvailable(); renderMyProgress(); }
+
+    function renderAvailable(){
+      const list=$('available'); list.innerHTML='';
+      const quizzes = DB.read('quizzes', []);
+      const nowMs = Date.now();
+      quizzes.forEach(q=>{
+        const openOk = !q.meta.open || (new Date(q.meta.open).getTime() <= nowMs);
+        const closeOk = !q.meta.close || (new Date(q.meta.close).getTime() >= nowMs);
+        const status = openOk && closeOk ? 'Open' : (!openOk? 'Opens '+fmtDate(q.meta.open) : 'Closed');
+        const div=document.createElement('div'); div.className='item';
+        div.innerHTML = `<div><b>${q.meta.title}</b> <span class='chip'>${q.meta.subject}</span><br><span style='opacity:.8'>${status}</span></div>
+          <div class='row'>
+            <button class='btn small' ${openOk&&closeOk? '' : 'disabled'} onclick='startQuiz("${q.meta.id}")'>Start</button>
+          </div>`;
+        list.appendChild(div);
+      })
+    }
+
+    function renderMyProgress(){
+      const list=$('myProgress'); list.innerHTML='';
+      const at=DB.read('attempts',[]).filter(a=>a.sid===SESSION.id);
+      at.sort((a,b)=>new Date(b.when)-new Date(a.when));
+      at.forEach(a=>{
+        const pct=Math.round((a.score/a.total)*100);
+        const div=document.createElement('div'); div.className='item';
+        div.innerHTML=`<div><b>${a.quizTitle}</b> <span class='chip'>${pct}%</span><br><span style='opacity:.8'>${fmtDate(a.when)} · ${fmtDuration(a.duration)}</span></div>
+        <div class='row'><button class='btn ghost small' onclick='viewAttempt("${a.aid}")'>Review</button><button class='btn alt small' onclick='showCertificate("${a.aid}")'>Certificate</button></div>`
+        list.appendChild(div);
+      })
+    }
+
+    /* ============= Quiz Play ============= */
+    let PLAY={}; // runtime state
+
+    function startQuiz(qid){
+      const q = DB.read('quizzes', []).find(x=>x.meta.id===qid); if(!q) return;
+      // attempt restrictions
+      if(q.meta.attempts!=='yes'){
+        const prev=DB.read('attempts',[]).find(a=>a.qid===qid && a.sid===SESSION.id);
+        if(prev){ alert('This quiz allows only one attempt.'); return }
+      }
+      const nowMs=Date.now();
+      if(q.meta.open && new Date(q.meta.open).getTime()>nowMs){ alert('Quiz not open yet.'); return }
+      if(q.meta.close && new Date(q.meta.close).getTime()<nowMs){ alert('Quiz deadline passed.'); return }
+
+      PLAY={ qid, title:q.meta.title, subject:q.meta.subject, perQ:q.meta.perQ||20, overall:q.meta.overall||0, pass:q.meta.pass||50, i:0, score:0, total: q.questions.reduce((s,qq)=>s+(qq.points||1),0),
+        started: Date.now(), elapsedInt:null, perQInt:null, timeLeft: q.meta.perQ||20, answers:[], questions: JSON.parse(JSON.stringify(q.questions)) };
+      $('playTitle').textContent=q.meta.title; $('playSubject').textContent=q.meta.subject; $('liveScore').textContent=0; $('liveTotal').textContent=PLAY.total; $('qTotal').textContent=PLAY.questions.length; $('perQLabel').textContent = PLAY.perQ? `per Q (${PLAY.perQ}s)`: 'overall';
+      show('quizPlay'); hide('review'); hide('certificate');
+      renderQuestion(); startTimers();
+      if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen();}
+      toast('Quiz started');
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function startTimers(){
+      clearInterval(PLAY.elapsedInt); clearInterval(PLAY.perQInt);
+      PLAY.elapsedInt = setInterval(()=>{
+        const sec = Math.floor((Date.now()-PLAY.started)/1000); $('elapsed').textContent = fmtMMSS(sec);
+        if(PLAY.overall>0){ const totalSec = PLAY.overall*60; const left = totalSec-sec; if(left<=0){ finishQuiz(); } else { $('timeLeft').textContent = fmtMMSS(left) } }
+      }, 200);
+      if(PLAY.perQ>0){
+        PLAY.timeLeft = PLAY.perQ;
+        $('timeLeft').textContent = fmtMMSS(PLAY.timeLeft);
+        const _tb=document.getElementById('timerBar'); if(_tb) _tb.style.width='100%';
+        PLAY.perQInt = setInterval(()=>{
+          PLAY.timeLeft--; $('timeLeft').textContent = fmtMMSS(PLAY.timeLeft);
+          const _tb=document.getElementById('timerBar'); if(_tb){ _tb.style.width = ((PLAY.timeLeft/PLAY.perQ)*100)+'%'; }
+          if(PLAY.timeLeft<=0){ autoNextDueToTimer(); }
+        },1000)
+      }
+    }
+
+    function autoNextDueToTimer(){
+      // record as no answer (or keep existing); then next
+      recordAnswerIfAny();
+      nextQ();
+    }
+
+    function fmtMMSS(sec){ const m=Math.floor(sec/60), s=sec%60; return `${pad(m)}:${pad(s)}` }
+    function fmtDuration(ms){ const s=Math.round(ms/1000); return fmtMMSS(s) }
+
+    function renderQuestion(){
+      const q = PLAY.questions[PLAY.i]; $('qIdx').textContent=PLAY.i+1; const area=$('questionArea');
+      const imgHtml = q.img? `<div style='margin:8px 0'><img src='${q.img}' style='max-width:100%;border-radius:12px;border:1px solid #1f2a44'/></div>`:'';
+      area.innerHTML = `<div class='qCard'>
+        <div style='font-weight:700;font-size:18px;margin-bottom:6px'>${q.q}</div>
+        ${imgHtml}
+        <div id='opts'></div>
+      </div>`;
+      const opts=$('opts'); opts.innerHTML='';
+      q._order = q.opts.map((_,i)=>i).sort(()=>Math.random()-.5);
+      q._order.forEach(idx=>{
+        const div=document.createElement('div'); div.className='opt'; div.textContent = q.opts[idx];
+        div.addEventListener('click', ()=> chooseOption(q, idx, div));
+        opts.appendChild(div);
+      })
+      $('progBar').style.width = `${(PLAY.i)/PLAY.questions.length*100}%`;
+      $('btnPrev').disabled = PLAY.i===0; $('btnNext').disabled = q.type==='mcq';
+      // reset perQ timer
+      if(PLAY.perQ>0){ PLAY.timeLeft = PLAY.perQ; $('timeLeft').textContent = fmtMMSS(PLAY.timeLeft) }
+    }
+
+    function chooseOption(q, idx, el){
+      // single-choice: select and auto-next; multi: toggle
+      if(q.type==='mcq'){
+        // clear selection visuals
+        [...document.querySelectorAll('#opts .opt')].forEach(x=>x.classList.remove('selected'));
+        el.classList.add('selected');
+        q._chosen = [idx];
+        recordAnswerIfAny();
+        setTimeout(()=> nextQ(), 200); // auto-next quickly
+      } else {
+        el.classList.toggle('selected');
+        const picks = [...document.querySelectorAll('#opts .opt')].map((x,i)=> x.classList.contains('selected')? q._order[i] : null).filter(x=>x!==null);
+        q._chosen = picks;
+        $('btnNext').disabled = false; // allow next after any selection
+      }
+    }
+
+    function recordAnswerIfAny(){
+      const q = PLAY.questions[PLAY.i]; if(!q._chosen) return;
+      const correct = arrEqSorted(q._chosen, q.ans);
+      const pts = correct? (q.points||1) : 0;
+      // update live score if first time answered
+      const existing = PLAY.answers.find(a=>a.id===q.id);
+      if(!existing){ PLAY.score += pts; PLAY.answers.push({id:q.id, chosen:q._chosen, correct, pts}); }
+      else { // if changing answer before submit
+        PLAY.score -= existing.pts; existing.chosen=q._chosen; existing.correct=correct; existing.pts=pts; PLAY.score += pts; }
+      $('liveScore').textContent = PLAY.score;
+    }
+
+    function nextQ(){ if(PLAY.i < PLAY.questions.length-1){ PLAY.i++; renderQuestion(); } else { finishQuiz() } }
+    function prevQ(){ if(PLAY.i>0){ PLAY.i--; renderQuestion(); } }
+
+    function finishQuiz(){
+      // finalize; ensure last recorded
+      recordAnswerIfAny();
+      clearInterval(PLAY.elapsedInt); clearInterval(PLAY.perQInt);
+      const duration = Date.now()-PLAY.started;
+      const total = PLAY.total; const score = PLAY.score; const percent = Math.round(score/total*100);
+      // save attempt
+      const attempt = { aid: uid(), qid: PLAY.qid, quizTitle: PLAY.title, sid: SESSION.id, studentName: SESSION.name, score, total, duration, when: now(), answers: PLAY.answers };
+      DB.push('attempts', attempt);
+
+      // review
+      showReview(PLAY, attempt);
+      // certificate
+      showCertificate(attempt.aid);
+      // refresh progress list
+      renderMyProgress();
+      // hide play
+      hide('quizPlay');
+      toast('Submitted!');
+    }
+
+    function arrEqSorted(a,b){
+      const as=[...(a||[])].slice().sort((x,y)=>x-y); const bs=[...(b||[])].slice().sort((x,y)=>x-y);
+      if(as.length!==bs.length) return false; for(let i=0;i<as.length;i++) if(as[i]!==bs[i]) return false; return true;
+    }
+
+    function showReview(PLAYsnap, attempt){
+      const q = DB.read('quizzes', []).find(x=>x.meta.id===PLAYsnap.qid);
+      const review=$('review'); review.innerHTML=''; show('review');
+      const h = document.createElement('div'); h.innerHTML = `<div style='font-weight:800;font-size:20px;margin-bottom:6px'>Review: ${q.meta.title}</div>
+        <div class='pill'>Score ${attempt.score}/${attempt.total} · ${Math.round(attempt.score/attempt.total*100)}% · Time ${fmtDuration(attempt.duration)}</div>`;
+      review.appendChild(h);
+      q.questions.forEach((qq, idx)=>{
+        const a = attempt.answers.find(x=>x.id===qq.id) || {chosen:[]};
+        const div = document.createElement('div'); div.className='qCard';
+        const imgHtml = qq.img? `<div style='margin:8px 0'><img src='${qq.img}' style='max-width:100%;border-radius:12px;border:1px solid #1f2a44'/></div>`:'';
+        div.innerHTML = `<div style='font-weight:700'>${idx+1}. ${qq.q}</div>${imgHtml}`;
+        qq.opts.forEach((opt,i)=>{
+          const li=document.createElement('div'); li.className='opt';
+          if(qq.ans.includes(i)) li.classList.add('correct');
+          if(a.chosen.includes(i) && !qq.ans.includes(i)) li.classList.add('incorrect');
+          li.textContent = opt; div.appendChild(li);
+        });
+        if(qq.exp){ const ex=document.createElement('div'); ex.style.marginTop='6px'; ex.innerHTML = `<span class='chip'>Explanation</span> ${qq.exp}`; div.appendChild(ex) }
+        review.appendChild(div);
+      })
+    }
+
+    function viewAttempt(aid){
+      const attempt = DB.read('attempts', []).find(x=>x.aid===aid); if(!attempt) return;
+      const q = DB.read('quizzes', []).find(x=>x.meta.id===attempt.qid); if(!q) return;
+      // BUILD a PLAY-like snapshot
+      const snap = {qid:q.meta.id, title:q.meta.title, subject:q.meta.subject, questions:q.questions};
+      // show review
+      show('student'); hide('quizPlay');
+      const tmp = {score:attempt.score,total:attempt.total,duration:attempt.duration};
+      showReview(snap, attempt);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function showCertificate(aid){
+      const attempt = DB.read('attempts', []).find(x=>x.aid===aid); if(!attempt){ toast('No attempt'); return }
+      const brand = DB.read('brand', {name:'Kunda High School — Quiz Suite', logo:''});
+      const pct = Math.round(attempt.score/attempt.total*100);
+      const pass = (()=>{ const q=DB.read('quizzes',[]).find(x=>x.meta.id===attempt.qid); return q? q.meta.pass:50 })();
+      const status = pct>=pass? 'PASSED ✅' : 'COMPLETED';
+      const c = $('certificate'); c.classList.remove('hidden');
+      c.innerHTML = `
+        <div style='display:flex;gap:12px;align-items:center;margin-bottom:12px'>
+          <img src='${brand.logo||''}' alt='logo' style='width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #0ea5e9' onerror="this.style.display='none'"/>
+          <div>
+            <h1>Certificate of ${status}</h1>
+            <div style='opacity:.7'>${brand.name}</div>
+          </div>
+        </div>
+        <div class='meta'>
+          <div><b>Student:</b> ${attempt.studentName} (${attempt.sid})</div>
+          <div><b>Quiz:</b> ${attempt.quizTitle}</div>
+          <div><b>Date:</b> ${fmtDate(attempt.when)}</div>
+        </div>
+        <div style='margin:12px 0;padding:14px;border:2px dashed #0ea5e9;border-radius:12px;background:#f0f9ff;color:#0b1020'>
+          <div style='font-size:22px;font-weight:800'>Score: ${attempt.score}/${attempt.total} — ${pct}%</div>
+          <div>Duration: ${fmtDuration(attempt.duration)}</div>
+        </div>
+        <div class='row'>
+          <button class='btn alt' onclick='printCertificate()'>Print / Save as PDF</button>
+        </div>
+      `;
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function printCertificate(){
+      const c=document.getElementById('certificate');
+      if(!c){ window.print(); return; }
+      const win = window.open('', '_blank');
+      const css = `
+        <style>
+          body{font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; padding:24px}
+          .certificate{background:white;color:#0b1020;border-radius:16px;padding:32px;border:6px double #0ea5e9}
+          .certificate h1{margin:0 0 8px;font-size:28px;color:black}
+        </style>`;
+      win.document.write('<!doctype html><html><head><meta charset="utf-8">'+css+'</head><body><div class="certificate">'+c.innerHTML+'</div></body></html>');
+      win.document.close();
+      win.focus();
+      win.print();
+      setTimeout(()=>win.close(), 400);
+    }
+
+    /* ============= Helpers ============= */
+    function loadStudentName(){ const u=DB.read('users',[]).find(x=>x.id===SESSION.id); return u? u.name:SESSION.id }
+
+    /* ============= Init ============= */
+    function loadApp(){ bootDefaults(); route(); }
+    window.addEventListener('load', loadApp);
+
+  </script>
+</body>
+</html>
